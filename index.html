@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bus Timetable Viewer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: #f0f4f8;
+      color: #1f2328;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a56db;
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+
+    header svg { flex-shrink: 0; }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.82rem;
+      opacity: 0.82;
+      margin-top: 2px;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+    }
+
+    /* Controls */
+    .controls {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+      margin-bottom: 24px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #57606a;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field select,
+    .field input {
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 0.92rem;
+      color: #1f2328;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    .field select:focus,
+    .field input:focus {
+      border-color: #1a56db;
+      box-shadow: 0 0 0 3px rgba(26,86,219,0.12);
+    }
+
+    /* Route info badge */
+    .route-badge {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .route-badge .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .route-badge .route-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e40af;
+    }
+
+    .route-badge .route-desc {
+      font-size: 0.83rem;
+      color: #3b82f6;
+      margin-top: 2px;
+    }
+
+    .route-badge .stops-count {
+      margin-left: auto;
+      font-size: 0.8rem;
+      color: #57606a;
+      background: #e0e7ff;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f7f8fa;
+    }
+
+    .table-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1f2328;
+    }
+
+    .result-count {
+      font-size: 0.8rem;
+      color: #57606a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: #f7f8fa;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #57606a;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 16px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    tbody tr {
+      transition: background 0.1s;
+    }
+
+    tbody tr:hover { background: #f0f4ff; }
+
+    tbody tr.highlight { background: #fefce8; }
+
+    tbody td {
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .stop-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .stop-cell { display: flex; align-items: center; gap: 10px; }
+
+    .time-chip {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .time-chip.late {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .badge-type {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .badge-type.express { background: #fef3c7; color: #92400e; }
+    .badge-type.local { background: #e0e7ff; color: #3730a3; }
+    .badge-type.night { background: #1e1b4b; color: #c7d2fe; }
+
+    .no-results {
+      text-align: center;
+      padding: 48px 24px;
+      color: #57606a;
+      font-size: 0.95rem;
+    }
+
+    .no-results svg { display: block; margin: 0 auto 12px; opacity: 0.35; }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .controls { flex-direction: column; }
+      thead th:nth-child(4),
+      tbody td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+    <rect width="32" height="32" rx="8" fill="rgba(255,255,255,0.18)"/>
+    <rect x="5" y="9" width="22" height="14" rx="3" fill="white"/>
+    <rect x="5" y="9" width="22" height="5" rx="2" fill="rgba(26,86,219,0.3)"/>
+    <circle cx="10" cy="25" r="2.5" fill="white"/>
+    <circle cx="22" cy="25" r="2.5" fill="white"/>
+    <rect x="9" y="13" width="4" height="3" rx="1" fill="rgba(26,86,219,0.5)"/>
+    <rect x="15" y="13" width="4" height="3" rx="1" fill="rgba(26,86,219,0.5)"/>
+  </svg>
+  <div>
+    <h1>Bus Timetable Viewer</h1>
+    <p>Search and browse local bus schedules</p>
+  </div>
+</header>
+
+<main>
+
+  <div class="controls">
+    <div class="field">
+      <label for="routeSelect">Route</label>
+      <select id="routeSelect"></select>
+    </div>
+    <div class="field">
+      <label for="daySelect">Day</label>
+      <select id="daySelect">
+        <option value="weekday">Weekday</option>
+        <option value="saturday">Saturday</option>
+        <option value="sunday">Sunday</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="searchInput">Search stop or time</label>
+      <input type="text" id="searchInput" placeholder="e.g. Central, 08:30…" />
+    </div>
+  </div>
+
+  <div class="route-badge" id="routeBadge"></div>
+
+  <div class="table-wrap">
+    <div class="table-header">
+      <h2>Departure Schedule</h2>
+      <span class="result-count" id="resultCount"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Stop Name</th>
+          <th>Departure</th>
+          <th>Type</th>
+          <th>Freq (min)</th>
+        </tr>
+      </thead>
+      <tbody id="timetableBody"></tbody>
+    </table>
+    <div class="no-results" id="noResults" style="display:none">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="18" stroke="#9ca3af" stroke-width="2"/>
+        <path d="M13 20h14M20 13v14" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      No departures match your search.
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ── Schedule Data ────────────────────────────────────────────────
+  const ROUTES = [
+    {
+      id: "101",
+      name: "Route 101",
+      color: "#1a56db",
+      description: "City Centre → Airport",
+      type: "express",
+      schedule: {
+        weekday: [
+          { stop: "City Centre Bus Station", dep: "05:30", freq: 20 },
+          { stop: "Market Square",           dep: "05:37", freq: 20 },
+          { stop: "North Bridge",            dep: "05:44", freq: 20 },
+          { stop: "University Gate",         dep: "05:52", freq: 20 },
+          { stop: "Riverside Park",          dep: "06:01", freq: 20 },
+          { stop: "Industrial Estate",       dep: "06:09", freq: 20 },
+          { stop: "Airport Terminal 1",      dep: "06:22", freq: 20 },
+          { stop: "Airport Terminal 2",      dep: "06:28", freq: 20 },
+        ],
+        saturday: [
+          { stop: "City Centre Bus Station", dep: "06:00", freq: 30 },
+          { stop: "Market Square",           dep: "06:08", freq: 30 },
+          { stop: "North Bridge",            dep: "06:16", freq: 30 },
+          { stop: "University Gate",         dep: "06:26", freq: 30 },
+          { stop: "Riverside Park",          dep: "06:36", freq: 30 },
+          { stop: "Industrial Estate",       dep: "06:45", freq: 30 },
+          { stop: "Airport Terminal 1",      dep: "07:00", freq: 30 },
+          { stop: "Airport Terminal 2",      dep: "07:07", freq: 30 },
+        ],
+        sunday: [
+          { stop: "City Centre Bus Station", dep: "07:30", freq: 60 },
+          { stop: "Market Square",           dep: "07:40", freq: 60 },
+          { stop: "North Bridge",            dep: "07:50", freq: 60 },
+          { stop: "University Gate",         dep: "08:02", freq: 60 },
+          { stop: "Riverside Park",          dep: "08:14", freq: 60 },
+          { stop: "Industrial Estate",       dep: "08:24", freq: 60 },
+          { stop: "Airport Terminal 1",      dep: "08:40", freq: 60 },
+          { stop: "Airport Terminal 2",      dep: "08:47", freq: 60 },
+        ],
+      }
+    },
+    {
+      id: "202",
+      name: "Route 202",
+      color: "#059669",
+      description: "Eastgate → Westfield Mall",
+      type: "local",
+      schedule: {
+        weekday: [
+          { stop: "Eastgate Terminus",       dep: "06:00", freq: 15 },
+          { stop: "Oak Street",              dep: "06:07", freq: 15 },
+          { stop: "Central Library",         dep: "06:13", freq: 15 },
+          { stop: "Town Hall",               dep: "06:19", freq: 15 },
+          { stop: "Hospital South Gate",     dep: "06:27", freq: 15 },
+          { stop: "Sports Complex",          dep: "06:35", freq: 15 },
+          { stop: "Maple Avenue",            dep: "06:42", freq: 15 },
+          { stop: "Westfield Mall",          dep: "06:50", freq: 15 },
+        ],
+        saturday: [
+          { stop: "Eastgate Terminus",       dep: "07:00", freq: 20 },
+          { stop: "Oak Street",              dep: "07:09", freq: 20 },
+          { stop: "Central Library",         dep: "07:16", freq: 20 },
+          { stop: "Town Hall",               dep: "07:23", freq: 20 },
+          { stop: "Hospital South Gate",     dep: "07:32", freq: 20 },
+          { stop: "Sports Complex",          dep: "07:41", freq: 20 },
+          { stop: "Maple Avenue",            dep: "07:49", freq: 20 },
+          { stop: "Westfield Mall",          dep: "07:58", freq: 20 },
+        ],
+        sunday: [
+          { stop: "Eastgate Terminus",       dep: "08:30", freq: 40 },
+          { stop: "Oak Street",              dep: "08:41", freq: 40 },
+          { stop: "Central Library",         dep: "08:49", freq: 40 },
+          { stop: "Town Hall",               dep: "08:57", freq: 40 },
+          { stop: "Hospital South Gate",     dep: "09:07", freq: 40 },
+          { stop: "Sports Complex",          dep: "09:17", freq: 40 },
+          { stop: "Maple Avenue",            dep: "09:25", freq: 40 },
+          { stop: "Westfield Mall",          dep: "09:34", freq: 40 },
+        ],
+      }
+    },
+    {
+      id: "N9",
+      name: "Route N9",
+      color: "#7c3aed",
+      description: "Night Owl — City Loop",
+      type: "night",
+      schedule: {
+        weekday: [
+          { stop: "Central Station",         dep: "23:00", freq: 60 },
+          { stop: "Club Quarter",            dep: "23:08", freq: 60 },
+          { stop: "South Bridge",            dep: "23:15", freq: 60 },
+          { stop: "Old Town",                dep: "23:23", freq: 60 },
+          { stop: "North Quarter",           dep: "23:31", freq: 60 },
+          { stop: "East Park",               dep: "23:40", freq: 60 },
+          { stop: "Central Station",         dep: "23:55", freq: 60 },
+        ],
+        saturday: [
+          { stop: "Central Station",         dep: "23:00", freq: 30 },
+          { stop: "Club Quarter",            dep: "23:08", freq: 30 },
+          { stop: "South Bridge",            dep: "23:15", freq: 30 },
+          { stop: "Old Town",                dep: "23:23", freq: 30 },
+          { stop: "North Quarter",           dep: "23:31", freq: 30 },
+          { stop: "East Park",               dep: "23:40", freq: 30 },
+          { stop: "Central Station",         dep: "23:55", freq: 30 },
+        ],
+        sunday: [
+          { stop: "Central Station",         dep: "22:00", freq: 90 },
+          { stop: "Club Quarter",            dep: "22:09", freq: 90 },
+          { stop: "South Bridge",            dep: "22:17", freq: 90 },
+          { stop: "Old Town",                dep: "22:26", freq: 90 },
+          { stop: "North Quarter",           dep: "22:35", freq: 90 },
+          { stop: "East Park",               dep: "22:45", freq: 90 },
+          { stop: "Central Station",         dep: "23:00", freq: 90 },
+        ],
+      }
+    },
+    {
+      id: "55",
+      name: "Route 55",
+      color: "#dc2626",
+      description: "Suburbs → City — Rapid",
+      type: "express",
+      schedule: {
+        weekday: [
+          { stop: "Pinewood Estate",         dep: "06:15", freq: 10 },
+          { stop: "Greenfield Road",         dep: "06:21", freq: 10 },
+          { stop: "Lakeview Drive",          dep: "06:28", freq: 10 },
+          { stop: "Hillcrest Avenue",        dep: "06:35", freq: 10 },
+          { stop: "Ring Road North",         dep: "06:42", freq: 10 },
+          { stop: "City Centre Bus Station", dep: "06:55", freq: 10 },
+        ],
+        saturday: [
+          { stop: "Pinewood Estate",         dep: "07:00", freq: 20 },
+          { stop: "Greenfield Road",         dep: "07:07", freq: 20 },
+          { stop: "Lakeview Drive",          dep: "07:15", freq: 20 },
+          { stop: "Hillcrest Avenue",        dep: "07:23", freq: 20 },
+          { stop: "Ring Road North",         dep: "07:31", freq: 20 },
+          { stop: "City Centre Bus Station", dep: "07:45", freq: 20 },
+        ],
+        sunday: [
+          { stop: "Pinewood Estate",         dep: "08:00", freq: 30 },
+          { stop: "Greenfield Road",         dep: "07:09", freq: 30 },
+          { stop: "Lakeview Drive",          dep: "08:18", freq: 30 },
+          { stop: "Hillcrest Avenue",        dep: "08:27", freq: 30 },
+          { stop: "Ring Road North",         dep: "08:36", freq: 30 },
+          { stop: "City Centre Bus Station", dep: "08:52", freq: 30 },
+        ],
+      }
+    }
+  ];
+
+  // ── DOM refs ─────────────────────────────────────────────────────
+  const routeSelect  = document.getElementById("routeSelect");
+  const daySelect    = document.getElementById("daySelect");
+  const searchInput  = document.getElementById("searchInput");
+  const timetableBody = document.getElementById("timetableBody");
+  const routeBadge   = document.getElementById("routeBadge");
+  const resultCount  = document.getElementById("resultCount");
+  const noResults    = document.getElementById("noResults");
+
+  // ── Populate route selector ───────────────────────────────────────
+  ROUTES.forEach(r => {
+    const opt = document.createElement("option");
+    opt.value = r.id;
+    opt.textContent = `${r.name} — ${r.description}`;
+    routeSelect.appendChild(opt);
+  });
+
+  // ── Render ────────────────────────────────────────────────────────
+  function getRoute() {
+    return ROUTES.find(r => r.id === routeSelect.value);
+  }
+
+  function renderBadge(route) {
+    routeBadge.innerHTML = `
+      <span class="dot" style="background:${route.color}"></span>
+      <div>
+        <div class="route-name">${route.name}</div>
+        <div class="route-desc">${route.description}</div>
+      </div>
+      <span class="stops-count">${Object.values(route.schedule)[0].length} stops</span>
+    `;
+  }
+
+  function render() {
+    const route  = getRoute();
+    const day    = daySelect.value;
+    const query  = searchInput.value.trim().toLowerCase();
+    const stops  = route.schedule[day] || [];
+
+    renderBadge(route);
+
+    const filtered = stops.filter(s =>
+      s.stop.toLowerCase().includes(query) ||
+      s.dep.includes(query)
+    );
+
+    timetableBody.innerHTML = "";
+
+    if (filtered.length === 0) {
+      noResults.style.display = "block";
+      resultCount.textContent = "0 results";
+      return;
+    }
+
+    noResults.style.display = "none";
+    resultCount.textContent = `${filtered.length} stop${filtered.length !== 1 ? "s" : ""}`;
+
+    filtered.forEach((s, i) => {
+      const originalIdx = stops.indexOf(s);
+      const isLate = parseInt(s.dep.split(":")[0]) >= 22;
+      const tr = document.createElement("tr");
+      if (query && (s.stop.toLowerCase().includes(query) || s.dep.includes(query))) {
+        tr.classList.add("highlight");
+      }
+      tr.innerHTML = `
+        <td><span class="stop-num">${originalIdx + 1}</span></td>
+        <td><div class="stop-cell">${s.stop}</div></td>
+        <td><span class="time-chip${isLate ? " late" : ""}">${s.dep}</span></td>
+        <td><span class="badge-type ${route.type}">${route.type.charAt(0).toUpperCase() + route.type.slice(1)}</span></td>
+        <td>${s.freq}</td>
+      `;
+      timetableBody.appendChild(tr);
+    });
+  }
+
+  // ── Events ────────────────────────────────────────────────────────
+  routeSelect.addEventListener("change", render);
+  daySelect.addEventListener("change", render);
+  searchInput.addEventListener("input", render);
+
+  // ── Init ──────────────────────────────────────────────────────────
+  render();
+</script>
+</body>
+</html>
